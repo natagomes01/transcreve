@@ -17,7 +17,7 @@ ARGS = dict(binario="whisper-cli", modelo=Path("m.bin"), wav=Path("a.wav"),
 COMANDO_DE_HOJE = [
     "whisper-cli", "-m", "m.bin", "-f", "a.wav", "-l", "pt",
     "--prompt", "nomes", "-sns", "-np", "-ml", "60", "-sow",
-    "-osrt", "-of", "saida/x",
+    "-osrt", "-of", str(Path("saida/x")),
 ]
 
 

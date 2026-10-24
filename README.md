@@ -6,10 +6,10 @@ para servidor nenhum.
 
 Um vídeo de 2 minutos sai em cerca de 40 segundos num MacBook M2.
 
-**Só macOS.** Depende de Homebrew e do Metal da Apple. No Linux dá para adaptar
-trocando a instalação das dependências; no Windows, não tente por este caminho.
+Roda no macOS (Homebrew e Metal da Apple) e no Windows (só CPU). No Linux dá
+para adaptar trocando a instalação das dependências.
 
-## Instalar
+## Instalar no macOS
 
 ```bash
 git clone https://github.com/natagomes01/transcreve.git
@@ -23,6 +23,58 @@ atalho `trs` no seu terminal. Rode de novo quando quiser: nada é duplicado.
 
 Python não precisa instalar. O script usa só a biblioteca padrão e roda no
 `python3` que já vem no macOS.
+
+## Instalar no Windows
+
+Testado no Windows 10 em 23/10/2026: 20 segundos de áudio em 18 segundos, só
+CPU (Ryzen 5 5600X). Precisa do Git e do Python 3 (no Windows o comando é
+`python`; `python3` abre a Microsoft Store). Rode no PowerShell como
+administrador, um bloco por vez. Os caminhos abaixo usam o disco `E:`; troque
+pela pasta que preferir.
+
+O ffmpeg vem do winget:
+
+```powershell
+winget install --id Gyan.FFmpeg -e --scope machine --location E:\Programas\ffmpeg --accept-package-agreements --accept-source-agreements
+```
+
+O whisper.cpp não tem pacote no winget. É o zip da release oficial, com
+OpenBLAS:
+
+```powershell
+Invoke-WebRequest https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-blas-bin-x64.zip -OutFile $env:TEMP\whisper-cpu.zip; Expand-Archive $env:TEMP\whisper-cpu.zip E:\Programas\whisper-cpp\cpu -Force
+```
+
+Ponha a pasta do `whisper-cli.exe` no PATH e diga onde o modelo mora com
+`WHISPER_MODELOS`. Sem a variável, o modelo de 1,5 GB vai para
+`%USERPROFILE%\.cache\whisper-models`, no C:.
+
+```powershell
+$p=[Environment]::GetEnvironmentVariable('Path','Machine'); $d='E:\Programas\whisper-cpp\cpu\Release'; if(($p -split ';') -notcontains $d){[Environment]::SetEnvironmentVariable('Path',"$p;$d",'Machine')}
+```
+
+```powershell
+[Environment]::SetEnvironmentVariable('WHISPER_MODELOS','E:\Programas\whisper-models','Machine')
+```
+
+Depois, num PowerShell novo, clone e rode. O modelo baixa sozinho na primeira
+vez, para a pasta de `WHISPER_MODELOS`:
+
+```powershell
+git clone https://github.com/natagomes01/transcreve.git E:\dev\transcreve
+```
+
+```powershell
+python E:\dev\transcreve\transcreve.py video.mp4
+```
+
+O `install.sh` e o atalho `trs` são do macOS. No Windows, um `trs.cmd` numa
+pasta do PATH faz o mesmo papel:
+
+```bat
+@echo off
+python "E:\dev\transcreve\transcreve.py" %*
+```
 
 ## Usar
 

@@ -18,7 +18,8 @@ Opções:
     --palavras        grava também <nome>.palavras.json com o tempo de cada
                       palavra (DTW), para legenda palavra a palavra
 
-Só usa a stdlib do Python. Depende de ffmpeg e whisper-cli no PATH.
+Só usa a stdlib do Python. Depende de ffmpeg e whisper-cli no PATH. Roda no
+macOS e no Windows (lá o Python se chama `python`, não `python3`).
 """
 
 from __future__ import annotations  # anotações novas no python3 do sistema (3.9)
@@ -35,7 +36,10 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-MODEL_DIR = Path.home() / ".cache" / "whisper-models"
+# WHISPER_MODELOS aponta outra pasta para o modelo. No Windows o home fica no C:,
+# que deve continuar leve, e o modelo mora no disco de trabalho.
+MODEL_DIR = Path(os.environ.get("WHISPER_MODELOS")
+                 or Path.home() / ".cache" / "whisper-models").expanduser()
 MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-{}.bin"
 
 # Nomes próprios e jargão que o Natã fala nos vídeos. Sem isso o Whisper escreve
@@ -70,9 +74,22 @@ class Falha(Exception):
 # ---------------------------------------------------------------- utilidades
 
 
-def exige(binario: str, dica: str) -> str:
+# Como instalar cada binário, por sistema. No Windows o whisper.cpp não tem
+# pacote no winget: é o zip da release oficial, com a pasta posta no PATH.
+DICAS = {
+    "ffmpeg": ("brew install ffmpeg",
+               "winget install --id Gyan.FFmpeg -e --scope machine"),
+    "whisper-cli": ("brew install whisper-cpp",
+                    "zip whisper-blas-bin-x64 de "
+                    "github.com/ggml-org/whisper.cpp/releases, pasta Release no PATH"),
+}
+
+
+def exige(binario: str) -> str:
     caminho = shutil.which(binario)
     if not caminho:
+        mac, windows = DICAS[binario]
+        dica = windows if sys.platform == "win32" else mac
         raise Falha(f"'{binario}' não está no PATH. Instale com: {dica}")
     return caminho
 
@@ -122,7 +139,7 @@ def hms(segundos: float) -> str:
 def extrai_audio(video: Path, wav: Path) -> None:
     """Whisper quer PCM 16 kHz mono. Qualquer outra coisa ele recusa."""
     subprocess.run(
-        [exige("ffmpeg", "brew install ffmpeg"), "-y", "-loglevel", "error",
+        [exige("ffmpeg"), "-y", "-loglevel", "error",
          "-i", str(video), "-vn", "-ac", "1", "-ar", "16000",
          "-c:a", "pcm_s16le", str(wav)],
         check=True,
@@ -172,7 +189,7 @@ def roda_whisper(wav: Path, modelo: Path, idioma: str, prompt: str,
                  prefixo: Path, palavras: bool = False,
                  modelo_nome: str = "large-v3-turbo") -> Path:
     subprocess.run(
-        comando_whisper(exige("whisper-cli", "brew install whisper-cpp"),
+        comando_whisper(exige("whisper-cli"),
                         modelo, wav, idioma, prompt, prefixo, palavras,
                         modelo_nome),
         check=True,
