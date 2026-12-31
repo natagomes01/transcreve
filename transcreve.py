@@ -7,7 +7,7 @@ o SRT em frases e escreve o .md ao lado do vídeo.
 Uso:
     python3 transcreve.py video.mp4 [outro.mp4 ...]
     python3 transcreve.py pasta/            # todos os vídeos da pasta
-    python3 transcreve.py video.mp4 --saida ~/dev/nata/content/transcricoes
+    python3 transcreve.py video.mp4 --saida ~/dev/transcricoes
 
 Opções:
     --modelo NOME     nome do modelo ggml (padrão: large-v3-turbo)
